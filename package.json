@@ -1,0 +1,25 @@
+{
+  "dependencies": {
+    "@material-ui/core": "^4.12.4",
+    "@material-ui/icons": "^4.11.3",
+    "axios": "^1.12.2",
+    "bad-words": "^4.0.0",
+    "bcryptjs": "^3.0.2",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.3",
+    "express-validator": "^7.2.1",
+    "formik": "^2.4.6",
+    "jsonwebtoken": "^9.0.2",
+  "mongoose": "^8.19.2",
+  "react-router-dom": "^7.9.4",
+    "string-similarity": "^4.0.4",
+    "yup": "^1.7.1"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  },
+  "scripts": {
+    "start:all": "concurrently \"npm start --prefix frontend\" \"nodemon backend/server.js\"",
+    "kill:all": "npx kill-port 3000 5000"
+  }
+}
