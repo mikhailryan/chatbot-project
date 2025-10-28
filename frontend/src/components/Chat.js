@@ -1,17 +1,44 @@
-import React, { useState, useEffect } from "react";
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from "react";
+import { Link as RouterLink } from 'react-router-dom';
 import { useAuth } from "../context/AuthContext";
+import {
+  Box,
+  Container,
+  Paper,
+  TextField,
+  Button,
+  Typography,
+  AppBar,
+  Toolbar,
+  Link,
+  IconButton,
+  CircularProgress,
+  Fade,
+} from '@mui/material';
+import { Send as SendIcon } from '@mui/icons-material';
 
 function Chat() {
   const { token, user, logout } = useAuth();
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const messagesEndRef = useRef(null);
+
+  // Auto-scroll to bottom when messages change
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
 
   // If user is logged in, load conversation history on mount
   useEffect(() => {
     let mounted = true;
     const loadHistory = async () => {
       if (!token) return; // guests have no saved history
+      setLoading(true);
       try {
         const res = await fetch('/api/chat/history?limit=200', {
           headers: { 'x-auth-token': token }
@@ -29,6 +56,8 @@ function Chat() {
         });
       } catch (err) {
         // ignore — keep guest mode offline
+      } finally {
+        if (mounted) setLoading(false);
       }
     };
     loadHistory();
@@ -41,6 +70,7 @@ function Chat() {
     const userMessage = { sender: "user", text: input };
     setMessages((prev) => [...prev, userMessage]);
     setInput("");
+    setLoading(true);
 
     try {
       const headers = { 'Content-Type': 'application/json' };
@@ -58,6 +88,8 @@ function Chat() {
     } catch (err) {
       const botMessage = { sender: 'bot', text: 'Server unreachable.' };
       setMessages((prev) => [...prev, botMessage]);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -69,44 +101,110 @@ function Chat() {
   };
 
   return (
-    <div style={{ maxWidth: 800, margin: '20px auto', fontFamily: 'Arial' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h2 style={{ margin: 0 }}>School Chatbot</h2>
-        <div>
-          {user ? (
-            <>
-              <span style={{ marginRight: 12 }}>Signed in as {user.username}</span>
-              <button onClick={() => logout()} style={{ marginRight: 8 }}>Logout</button>
-            </>
+    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100vh' }}>
+      <AppBar position="static" color="primary" elevation={1}>
+        <Toolbar sx={{ justifyContent: 'space-between' }}>
+          <Typography variant="h6" component="div">
+            School Chatbot
+          </Typography>
+          <Box>
+            {user ? (
+              <>
+                <Typography variant="body2" component="span" sx={{ mr: 2 }}>
+                  Signed in as {user.username}
+                </Typography>
+                <Button color="inherit" onClick={logout}>
+                  Logout
+                </Button>
+              </>
             ) : (
-            <>
-              <Link to="/login" style={{ marginRight: 8 }}>Sign In</Link>
-              <Link to="/signup">Sign Up</Link>
-            </>
-          )}
-        </div>
-      </div>
-      <div style={{ border: '1px solid #ccc', padding: 10, height: 400, overflowY: 'auto', marginBottom: 10 }}>
-        {messages.map((msg, i) => (
-          <div key={i} style={{ textAlign: msg.sender === 'user' ? 'right' : 'left', margin: '6px 0' }}>
-            <strong>{msg.sender === 'user' ? 'You: ' : 'Bot: '}</strong>
-            {msg.text}
-          </div>
-        ))}
-      </div>
-      <div style={{ display: 'flex', gap: 8 }}>
-        <input
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyPress={handleKeyPress}
-          style={{ flex: 1, padding: 8 }}
-          placeholder="Type a message..."
-        />
-        <button onClick={sendMessage} style={{ padding: '8px 16px' }} disabled={!input.trim()}>
-          Send
-        </button>
-      </div>
-    </div>
+              <>
+                <Button color="inherit" component={RouterLink} to="/login" sx={{ mr: 1 }}>
+                  Sign In
+                </Button>
+                <Button color="inherit" component={RouterLink} to="/signup">
+                  Sign Up
+                </Button>
+              </>
+            )}
+          </Box>
+        </Toolbar>
+      </AppBar>
+
+      <Container maxWidth="md" sx={{ flex: 1, display: 'flex', flexDirection: 'column', py: 2 }}>
+        <Paper
+          elevation={2}
+          sx={{
+            flex: 1,
+            mb: 2,
+            p: 2,
+            overflowY: 'auto',
+            bgcolor: 'grey.50',
+            position: 'relative',
+          }}
+        >
+          {messages.map((msg, i) => (
+            <Box
+              key={i}
+              sx={{
+                display: 'flex',
+                justifyContent: msg.sender === 'user' ? 'flex-end' : 'flex-start',
+                mb: 1,
+              }}
+            >
+              <Paper
+                elevation={1}
+                sx={{
+                  p: 1.5,
+                  maxWidth: '70%',
+                  bgcolor: msg.sender === 'user' ? 'primary.main' : 'white',
+                  color: msg.sender === 'user' ? 'white' : 'text.primary',
+                  borderRadius: msg.sender === 'user' ? '20px 20px 4px 20px' : '20px 20px 20px 4px',
+                }}
+              >
+                <Typography variant="body1">{msg.text}</Typography>
+              </Paper>
+            </Box>
+          ))}
+          <div ref={messagesEndRef} />
+          <Fade in={loading}>
+            <CircularProgress
+              size={40}
+              sx={{
+                position: 'absolute',
+                bottom: 20,
+                left: '50%',
+                marginLeft: '-20px',
+              }}
+            />
+          </Fade>
+        </Paper>
+
+        <Paper elevation={2} sx={{ p: 2 }}>
+          <Box sx={{ display: 'flex', gap: 1 }}>
+            <TextField
+              fullWidth
+              variant="outlined"
+              size="small"
+              placeholder="Type a message..."
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyPress={handleKeyPress}
+              disabled={loading}
+              sx={{ '& .MuiOutlinedInput-root': { borderRadius: 3 } }}
+            />
+            <IconButton
+              color="primary"
+              onClick={sendMessage}
+              disabled={!input.trim() || loading}
+              sx={{ bgcolor: 'primary.main', color: 'white', '&:hover': { bgcolor: 'primary.dark' } }}
+            >
+              <SendIcon />
+            </IconButton>
+          </Box>
+        </Paper>
+      </Container>
+    </Box>
   );
 }
 
